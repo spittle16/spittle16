@@ -10,5 +10,9 @@ pub fn auth_routes(db: MySqlPool) -> Router {
             "/register",
             post(auth_handler::register),
         )
+        .route(
+            "/login",
+            post(auth_handler::login),
+        )
         .with_state(db.clone())
 }

@@ -1,19 +1,105 @@
-version: '3.9'
+version: "3.9"
 
 services:
 
+  # =========================
+  # MYSQL
+  # =========================
   mysql:
     image: mysql:8
     container_name: payment_mysql
     restart: always
+
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: payment_platform
+
     ports:
       - "3301:3306"
-  restart:
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+
+  # =========================
+  # REDIS
+  # =========================
+  redis:
     image: redis:7
     container_name: payment_redis
     restart: always
+
     ports:
-      - "6371:6379" 
+      - "6371:6379"
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+
+  # =========================
+  # BACKEND
+  # =========================
+  backend:
+    build:
+      context: ./backend
+
+    container_name: payment_backend
+    restart: always
+
+    ports:
+      - "8010:8010"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+  # =========================
+  # WORKER
+  # =========================
+  worker:
+    build:
+      context: ./worker
+
+    container_name: payment_worker
+    restart: always
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+  # =========================
+  # FRONTEND
+  # =========================
+  frontend:
+    build:
+      context: ./frontend
+
+    container_name: payment_frontend
+    restart: always
+
+    ports:
+      - "3000:3000"
+
+    depends_on:
+      - backend
+
+
+volumes:
+  mysql_data:

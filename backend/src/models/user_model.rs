@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize)]
+use sqlx::FromRow;
+#[derive(Debug, Serialize, Deserialize, FromRow,)]
 
 pub struct User {
     pub id: u64,
